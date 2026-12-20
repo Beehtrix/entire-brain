@@ -1,9 +1,0 @@
-{
-  "name": "probe-322-fake-agents",
-  "version": "0.0.0",
-  "private": true,
-  "bin": {
-    "claude": "claude.js",
-    "codex": "codex.js"
-  }
-}

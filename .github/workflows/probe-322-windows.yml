@@ -9,6 +9,8 @@ on:
       - ".github/workflows/probe-322-windows.yml"
       - "internal/cli/probe322_shim_test.go"
       - "internal/cli/seed.go"
+      - "internal/cli/seed_test.go"
+      - "internal/cli/seed_cmd_shim_windows_test.go"
       - "scripts/probe-322/**"
 
 permissions:
@@ -34,4 +36,9 @@ jobs:
         shell: bash
         run: |
           where claude codex || true
-          go test -tags probe322 -run TestProbe322SeedPromptThroughNpmShims -v -count=1 ./internal/cli/
+          set +e
+          go test -tags probe322 -run 'TestProbe322SeedPromptThroughNpmShims|TestSeedAgent' -v -count=1 ./internal/cli/ 2>&1 | tee probe.log
+          status=${PIPESTATUS[0]}
+          summary="$(grep -E '^(--- |ok|FAIL|panic)' probe.log | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          echo "::notice title=probe322 go test (exit $status)::$summary"
+          exit "$status"

@@ -1,0 +1,37 @@
+# Temporary probe for entire-brain #322 (seed prompt through npm .cmd shims).
+# Removed again before any upstream PR.
+name: probe-322-windows
+
+on:
+  push:
+    branches: [claude/project-thread-5iyhtk]
+    paths:
+      - ".github/workflows/probe-322-windows.yml"
+      - "internal/cli/probe322_shim_test.go"
+      - "internal/cli/seed.go"
+      - "scripts/probe-322/**"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@90ad2b35f69faf97585ad74d28fa006d2739b7af
+        with: { go-version: "1.27.3", cache: false }
+      - name: Install fake claude and codex as npm shims
+        shell: bash
+        run: |
+          npm install -g ./scripts/probe-322/fake-agent
+          prefix="$(npm prefix -g)"
+          echo "$prefix" >> "$GITHUB_PATH"
+          ls "$prefix" | grep -iE '^(claude|codex)' || true
+          echo "::notice title=probe322 env::node $(node --version), npm $(npm --version), $(cmd //c ver | tr -d '\r' | tr '\n' ' '), prefix $prefix"
+      - name: Run the probe
+        shell: bash
+        run: |
+          where claude codex || true
+          go test -tags probe322 -run TestProbe322SeedPromptThroughNpmShims -v -count=1 ./internal/cli/
